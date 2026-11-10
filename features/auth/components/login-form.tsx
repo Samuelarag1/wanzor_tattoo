@@ -1,34 +1,30 @@
 "use client"
 
-import { useState } from "react"
+import { useActionState, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { ArrowRight, Eye, EyeOff } from "lucide-react"
-import { demoStudent } from "@/lib/mock/academia"
 
-// Demo: cualquier email/contraseña entra al panel del alumno de ejemplo.
-// En producción esto llama al login de la colección `students` de Payload.
-export function LoginForm({ defaultEmail }: { defaultEmail?: string }) {
-  const router = useRouter()
-  const [email, setEmail] = useState(defaultEmail ?? demoStudent.email)
-  const [password, setPassword] = useState("demo1234")
+import { loginAction } from "@/features/auth/actions"
+
+import { FormError } from "./form-message"
+
+export function LoginForm({ defaultEmail, next }: { defaultEmail?: string; next?: string }) {
+  const [state, formAction, pending] = useActionState(loginAction, null)
   const [showPassword, setShowPassword] = useState(false)
-  const [loading, setLoading] = useState(false)
-
-  function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-    setLoading(true)
-    setTimeout(() => router.push("/mi-academia"), 600)
-  }
+  // Controlado: React 19 resetea los campos no controlados después de cada acción.
+  const [email, setEmail] = useState(defaultEmail ?? "")
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form action={formAction} className="space-y-6">
+      {next && <input type="hidden" name="next" value={next} />}
       <label className="block">
         <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">Email</span>
         <input
           type="email"
+          name="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(event) => setEmail(event.target.value)}
+          autoComplete="email"
           required
           className="mt-2 w-full border border-border bg-background px-4 py-3.5 text-sm text-foreground outline-none transition-colors focus:border-accent"
         />
@@ -44,8 +40,8 @@ export function LoginForm({ defaultEmail }: { defaultEmail?: string }) {
         <span className="relative mt-2 block">
           <input
             type={showPassword ? "text" : "password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            name="password"
+            autoComplete="current-password"
             required
             className="w-full border border-border bg-background px-4 py-3.5 pr-12 text-sm text-foreground outline-none transition-colors focus:border-accent"
           />
@@ -60,13 +56,15 @@ export function LoginForm({ defaultEmail }: { defaultEmail?: string }) {
         </span>
       </label>
 
+      <FormError state={state} />
+
       <button
         type="submit"
-        disabled={loading}
+        disabled={pending}
         className="group flex w-full items-center justify-center gap-3 bg-accent py-4 text-xs font-bold uppercase tracking-[0.2em] text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-70"
       >
-        {loading ? "Ingresando…" : "Ingresar"}
-        {!loading && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />}
+        {pending ? "Ingresando…" : "Ingresar"}
+        {!pending && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />}
       </button>
     </form>
   )
