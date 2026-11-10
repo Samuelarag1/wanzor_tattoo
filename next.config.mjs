@@ -7,9 +7,6 @@ const __dirname = path.dirname(__filename)
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
     unoptimized: true,
     localPatterns: [
@@ -17,6 +14,15 @@ const nextConfig = {
         pathname: "/api/media/file/**",
       },
     ],
+  },
+  // Render de PDFs del lado del servidor (lib/pdf/render.ts): binarios nativos
+  // y workers que no deben pasar por el bundler.
+  serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],
+  // pdf.js carga fuentes estándar y cmaps desde disco en runtime.
+  outputFileTracingIncludes: {
+    "/api/aula/pdf/**": ["./node_modules/pdfjs-dist/standard_fonts/**", "./node_modules/pdfjs-dist/cmaps/**"],
+    "/admin/**": ["./node_modules/pdfjs-dist/standard_fonts/**", "./node_modules/pdfjs-dist/cmaps/**"],
+    "/api/**": ["./node_modules/pdfjs-dist/standard_fonts/**", "./node_modules/pdfjs-dist/cmaps/**"],
   },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
