@@ -1,7 +1,7 @@
 // Datos de ejemplo (mock) de la Academia. La forma de estos tipos espeja las
 // colecciones reales de Payload (Levels/Modules/Lessons/Products) para que
 // reemplazarlos por datos vivos sea un cambio de fuente de datos, no de UI.
-// El copy y los precios son de relleno: ver PENDIENTES-ACADEMIA.md.
+// El copy y los precios son de relleno: ver docs/mejoras-futuras.md.
 //
 // `icon` es una clave (no el componente) a propósito: este módulo lo
 // importan Server Components, y un componente de ícono (función) no se

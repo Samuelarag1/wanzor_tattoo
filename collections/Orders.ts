@@ -1,68 +1,89 @@
 import type { CollectionConfig } from "payload"
 
-// Fuente de verdad de qué alumno tiene acceso a qué nivel. La crea/actualiza
-// el webhook de Mercado Pago (Fase 3) vía Local API con overrideAccess: true,
-// nunca el alumno directamente — de ahí el access control cerrado a admins.
+import { adminOnly, nobody, staffOnly } from "./access/roles"
+import { normalizeEmail } from "./hooks/normalize"
+
+// Intención de compra: quién compra qué y por cuánto. Se crea ANTES de ir al
+// proveedor de pago y su `id` viaja como referencia externa. El acceso NO se
+// decide acá sino en `enrollments` (lo crea features/checkout/fulfillment).
 export const Orders: CollectionConfig = {
   slug: "orders",
+  labels: { singular: "Orden", plural: "Órdenes" },
   admin: {
-    useAsTitle: "mpPaymentId",
-    defaultColumns: ["student", "product", "status", "createdAt"],
+    useAsTitle: "email",
+    group: "Alumnos y ventas",
+    defaultColumns: ["email", "product", "status", "amountCents", "createdAt"],
   },
   access: {
-    read: ({ req }) => req.user?.collection === "users",
-    create: ({ req }) => req.user?.collection === "users",
-    update: ({ req }) => req.user?.collection === "users",
-    delete: ({ req }) => req.user?.collection === "users",
+    read: staffOnly,
+    // Solo el servidor crea órdenes (Local API). Nadie las crea desde la API REST.
+    create: nobody,
+    update: adminOnly,
+    delete: nobody,
   },
+  indexes: [{ fields: ["provider", "providerCheckoutId"], unique: true }, { fields: ["status", "createdAt"] }],
   fields: [
     {
-      name: "student",
-      type: "relationship",
-      relationTo: "students",
+      name: "email",
+      type: "email",
       required: true,
       index: true,
+      hooks: { beforeValidate: [normalizeEmail] },
     },
+    { name: "buyerName", label: "Nombre del comprador", type: "text", required: true },
+    { name: "student", label: "Alumno", type: "relationship", relationTo: "students", index: true },
+    { name: "product", label: "Producto", type: "relationship", relationTo: "products", required: true },
     {
-      name: "product",
-      type: "relationship",
-      relationTo: "products",
+      name: "snapshot",
+      label: "Detalle congelado al comprar",
+      type: "json",
       required: true,
+      admin: { readOnly: true },
     },
+    { name: "amountCents", label: "Monto (centavos)", type: "number", required: true, min: 0, admin: { readOnly: true } },
     {
-      name: "levels",
-      label: "Niveles otorgados",
-      type: "relationship",
-      relationTo: "levels",
-      hasMany: true,
+      name: "currency",
+      label: "Moneda",
+      type: "select",
       required: true,
-    },
-    {
-      name: "mpPaymentId",
-      label: "Payment ID de Mercado Pago",
-      type: "text",
-      required: true,
-      unique: true,
-      index: true,
+      options: ["ARS", "USD"],
+      admin: { readOnly: true },
     },
     {
       name: "status",
+      label: "Estado",
       type: "select",
       required: true,
       defaultValue: "pending",
+      index: true,
       options: [
-        { label: "Pendiente", value: "pending" },
-        { label: "Aprobada", value: "approved" },
-        { label: "Rechazada", value: "rejected" },
+        { label: "Pendiente de pago", value: "pending" },
+        { label: "Pagada", value: "paid" },
+        { label: "Rechazada", value: "failed" },
+        { label: "Vencida", value: "expired" },
+        { label: "Reembolsada", value: "refunded" },
+        { label: "Requiere revisión", value: "needs_review" },
       ],
     },
     {
-      name: "amount",
-      type: "number",
+      name: "provider",
+      label: "Proveedor de pago",
+      type: "select",
+      required: true,
+      options: [
+        { label: "Simulador (desarrollo)", value: "dev" },
+        { label: "Mercado Pago", value: "mercadopago" },
+      ],
+      admin: { readOnly: true },
     },
+    { name: "providerCheckoutId", label: "ID de checkout del proveedor", type: "text", admin: { readOnly: true } },
+    { name: "paidAt", label: "Pagada", type: "date", admin: { readOnly: true, date: { pickerAppearance: "dayAndTime" } } },
+    { name: "fulfilledAt", label: "Acceso otorgado", type: "date", admin: { readOnly: true, date: { pickerAppearance: "dayAndTime" } } },
     {
-      name: "currency",
-      type: "text",
+      name: "accessEmailSentAt",
+      label: "Email de acceso enviado",
+      type: "date",
+      admin: { readOnly: true, date: { pickerAppearance: "dayAndTime" } },
     },
   ],
 }

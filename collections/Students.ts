@@ -1,39 +1,78 @@
 import type { CollectionConfig } from "payload"
 
-// Cuentas de alumnos de la Academia. El alta se hace desde el webhook de
-// Mercado Pago (Fase 3) usando la Local API de Payload con overrideAccess,
-// no por auto-registro público: "Pago aprobado -> cuenta habilitada -> email".
+import { adminOnly, isStaff, isStudent, staffFieldOnly, staffOnly } from "./access/roles"
+import { normalizeEmail } from "./hooks/normalize"
+
+// Cuentas de alumnos. Se crean de tres formas, siempre desde el servidor:
+// 1) al aprobarse un pago (checkout como invitado), 2) al ingresar con Google
+// por primera vez, 3) a mano desde /admin. No hay auto-registro por la API.
+// Qué cursos tiene NO vive acá: se deriva de `enrollments`.
 export const Students: CollectionConfig = {
   slug: "students",
-  auth: true,
+  labels: { singular: "Alumno", plural: "Alumnos" },
   admin: {
     useAsTitle: "email",
-    defaultColumns: ["email", "name", "createdAt"],
+    group: "Alumnos y ventas",
+    defaultColumns: ["email", "name", "activatedAt", "lastLoginAt"],
+  },
+  auth: {
+    tokenExpiration: 60 * 60 * 24 * 7, // 7 días
+    maxLoginAttempts: 5,
+    lockTime: 15 * 60 * 1000,
+    // El token de "recuperar contraseña" también se usa para activar la
+    // cuenta creada por una compra: 48 h para que el email no venza enseguida.
+    forgotPassword: { expiration: 1000 * 60 * 60 * 48 },
+    cookies: { sameSite: "Lax", secure: process.env.NODE_ENV === "production" },
   },
   access: {
-    // Un alumno solo puede ver/editar su propia cuenta. Los admins ven todas.
-    read: ({ req }) => {
-      if (req.user?.collection === "users") return true
-      if (req.user?.collection === "students") {
-        return { id: { equals: req.user.id } }
-      }
-      return false
-    },
-    update: ({ req }) => {
-      if (req.user?.collection === "users") return true
-      if (req.user?.collection === "students") {
-        return { id: { equals: req.user.id } }
-      }
-      return false
-    },
-    // Sin alta manual desde /admin por defecto: se crean vía Local API (webhook de pago).
-    create: ({ req }) => req.user?.collection === "users",
-    delete: ({ req }) => req.user?.collection === "users",
+    // Ningún alumno entra al /admin (además `admin.user` es `users`).
+    admin: () => false,
+    read: ({ req }) => (isStaff(req) ? true : isStudent(req) ? { id: { equals: req.user?.id } } : false),
+    update: ({ req }) => (isStaff(req) ? true : isStudent(req) ? { id: { equals: req.user?.id } } : false),
+    create: staffOnly,
+    delete: adminOnly,
   },
   fields: [
     {
-      name: "name",
+      name: "email",
+      type: "email",
+      required: true,
+      unique: true,
+      hooks: { beforeValidate: [normalizeEmail] },
+    },
+    { name: "name", label: "Nombre", type: "text" },
+    {
+      name: "googleSub",
+      label: "ID de Google",
       type: "text",
+      unique: true,
+      index: true,
+      access: { read: staffFieldOnly, update: staffFieldOnly, create: staffFieldOnly },
+      admin: { readOnly: true, description: "Se completa al ingresar con Google. Identifica la cuenta de Google vinculada." },
+    },
+    {
+      name: "avatarUrl",
+      type: "text",
+      access: { update: staffFieldOnly, create: staffFieldOnly },
+      admin: { hidden: true },
+    },
+    {
+      name: "activatedAt",
+      label: "Cuenta activada",
+      type: "date",
+      access: { update: staffFieldOnly, create: staffFieldOnly },
+      admin: {
+        readOnly: true,
+        date: { pickerAppearance: "dayAndTime" },
+        description: "Primera vez que definió su contraseña o ingresó con Google. Vacío: pagó pero nunca entró.",
+      },
+    },
+    {
+      name: "lastLoginAt",
+      label: "Último ingreso",
+      type: "date",
+      access: { update: staffFieldOnly, create: staffFieldOnly },
+      admin: { readOnly: true, date: { pickerAppearance: "dayAndTime" } },
     },
   ],
 }

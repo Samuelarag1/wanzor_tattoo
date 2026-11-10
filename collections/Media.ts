@@ -1,20 +1,27 @@
+import path from "path"
+import { fileURLToPath } from "url"
 import type { CollectionConfig } from "payload"
 
-// Imágenes y PDFs de la Academia (portadas de nivel, recursos descargables).
-// Fase 3/4: sumar el adaptador @payloadcms/storage-vercel-blob cuando exista
-// BLOB_READ_WRITE_TOKEN; hasta entonces los archivos quedan en disco local.
+import { anyone, staffOnly } from "./access/roles"
+
+const dirname = path.dirname(fileURLToPath(import.meta.url))
+
+// Imágenes PÚBLICAS: portadas de cursos, fotos e imágenes del copy.
+// Los PDFs pagos NO van acá (serían públicos): van a `lesson-resources`.
+// Desarrollo: disco local (.uploads/). Producción: bucket de R2 (pendiente, ver docs/mejoras-futuras.md).
 export const Media: CollectionConfig = {
   slug: "media",
+  labels: { singular: "Imagen", plural: "Imágenes" },
+  admin: { group: "Contenido", defaultColumns: ["filename", "alt", "updatedAt"] },
   access: {
-    read: () => true,
+    read: anyone,
+    create: staffOnly,
+    update: staffOnly,
+    delete: staffOnly,
   },
-  fields: [
-    {
-      name: "alt",
-      type: "text",
-    },
-  ],
   upload: {
-    mimeTypes: ["image/*", "application/pdf"],
+    staticDir: path.resolve(dirname, "../.uploads/media"),
+    mimeTypes: ["image/*"],
   },
+  fields: [{ name: "alt", label: "Texto alternativo", type: "text", required: true }],
 }
