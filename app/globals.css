@@ -195,3 +195,29 @@ html {
   font-weight: 800;
   font-synthesis: weight;
 }
+
+/* Aula: disuasivos de copia (la protección real está en el servidor). */
+.protected-content {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.protected-content input,
+.protected-content textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@media print {
+  .protected-content {
+    display: none !important;
+  }
+
+  body::after {
+    content: "La impresión del contenido de la Academia no está permitida.";
+    display: block;
+    padding: 4rem;
+    font: 16px sans-serif;
+  }
+}
