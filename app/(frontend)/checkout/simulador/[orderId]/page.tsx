@@ -4,9 +4,8 @@ import { CheckCircle2, CreditCard, FlaskConical, XCircle } from "lucide-react"
 
 import { formatPrice } from "@/features/catalog/queries"
 import { simulatePaymentAction } from "@/features/checkout/actions"
-import type { OrderSnapshot } from "@/features/checkout/fulfillment"
+import { findOrder, getSnapshot } from "@/features/checkout/queries"
 import { isDevPayments } from "@/lib/env"
-import { getPayloadClient } from "@/lib/payload"
 
 export const metadata: Metadata = {
   title: "Simulador de pago",
@@ -15,19 +14,13 @@ export const metadata: Metadata = {
 
 type Params = Promise<{ orderId: string }>
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
 // SOLO DESARROLLO (PAYMENT_PROVIDER=dev): ocupa el lugar del checkout hosteado
 // de Mercado Pago. "Aprobar" ejecuta el MISMO cumplimiento que el webhook real.
 export default async function PaymentSimulatorPage({ params }: { params: Params }) {
   if (!isDevPayments()) notFound()
-  const { orderId } = await params
-  if (!UUID.test(orderId)) notFound()
-
-  const payload = await getPayloadClient()
-  const order = await payload.findByID({ collection: "orders", id: orderId, depth: 0 }).catch(() => null)
+  const order = await findOrder((await params).orderId)
   if (!order || order.provider !== "dev") notFound()
-  const snapshot = order.snapshot as OrderSnapshot
+  const snapshot = getSnapshot(order)
   const finished = order.status !== "pending" && order.status !== "failed"
 
   return (

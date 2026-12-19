@@ -7,10 +7,12 @@ import { z } from "zod"
 import type { FormState } from "@/features/auth/actions"
 import { getStudent } from "@/features/auth/session"
 import { getProductBySlug } from "@/features/catalog/queries"
-import { env, isDevPayments } from "@/lib/env"
+import { getActiveCourseIds } from "@/features/enrollment/access"
+import { isDevPayments } from "@/lib/env"
 import { getPayloadClient } from "@/lib/payload"
 
-import { processProviderPayment, type OrderSnapshot } from "./fulfillment"
+import { processProviderPayment } from "./fulfillment"
+import { findOrder, type OrderSnapshot } from "./queries"
 
 const checkoutSchema = z.object({
   name: z.string().trim().min(2, "Ingresá tu nombre").max(120),
@@ -32,7 +34,22 @@ export async function createCheckoutAction(productSlug: string, _prev: FormState
     return { ok: false, error: "Este producto todavía no está a la venta." }
   }
 
+  const payload = await getPayloadClient()
+  if (!isDevPayments()) {
+    // Mercado Pago Checkout Pro: se integra cuando existan las credenciales
+    // (preferencia con external_reference = order.id + webhook verificado).
+    // Se corta ANTES de crear la orden, para no dejar órdenes que nadie puede pagar.
+    payload.logger.error("PAYMENT_PROVIDER=mercadopago todavía no está implementado")
+    return { ok: false, error: "El pago con Mercado Pago todavía no está habilitado." }
+  }
+
   const student = await getStudent()
+  if (student) {
+    const active = await getActiveCourseIds(student.id)
+    if (product.courses.every((course) => active.has(course.id))) {
+      return { ok: false, error: "Ya tenés acceso a este contenido. Entrá a Mi Academia." }
+    }
+  }
   const snapshot: OrderSnapshot = {
     productTitle: product.title,
     productSlug: product.slug,
@@ -41,7 +58,6 @@ export async function createCheckoutAction(productSlug: string, _prev: FormState
     currency: product.currency,
   }
 
-  const payload = await getPayloadClient()
   const order = await payload.create({
     collection: "orders",
     data: {
@@ -54,23 +70,18 @@ export async function createCheckoutAction(productSlug: string, _prev: FormState
       amountCents: product.priceCents,
       currency: product.currency,
       status: "pending",
-      provider: env().PAYMENT_PROVIDER,
+      provider: "dev",
     },
   })
 
-  if (isDevPayments()) redirect(`/checkout/simulador/${order.id}`)
-
-  // Mercado Pago Checkout Pro: se integra cuando existan las credenciales
-  // (preferencia con external_reference = order.id + webhook verificado).
-  payload.logger.error(`PAYMENT_PROVIDER=${env().PAYMENT_PROVIDER} todavía no está implementado`)
-  return { ok: false, error: "El pago con Mercado Pago todavía no está habilitado." }
+  redirect(`/checkout/simulador/${order.id}`)
 }
 
 /** SOLO desarrollo: simula la confirmación del proveedor y ejecuta el mismo cumplimiento que el webhook real. */
 export async function simulatePaymentAction(orderId: string, outcome: "approved" | "rejected") {
   if (!isDevPayments()) notFound()
-  const payload = await getPayloadClient()
-  const order = await payload.findByID({ collection: "orders", id: orderId, depth: 0 }).catch(() => null)
+  if (outcome !== "approved" && outcome !== "rejected") notFound()
+  const order = await findOrder(orderId)
   if (!order || order.provider !== "dev") notFound()
 
   await processProviderPayment({

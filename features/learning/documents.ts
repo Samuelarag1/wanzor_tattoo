@@ -4,10 +4,8 @@ import path from "path"
 
 import { canAccessCourse } from "@/features/enrollment/access"
 import { getPayloadClient } from "@/lib/payload"
+import { relId } from "@/lib/rel-id"
 import type { LessonResource } from "@/payload-types"
-
-const relId = (value: unknown) =>
-  value && typeof value === "object" && "id" in value ? (value as { id: string }).id : (value as string | null | undefined) ?? null
 
 /**
  * Devuelve el PDF de una lección SOLO si el alumno puede verla y el PDF

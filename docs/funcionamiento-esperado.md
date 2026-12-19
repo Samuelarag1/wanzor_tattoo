@@ -16,7 +16,7 @@ El recorrido que pidió el cliente: **compra → pago aprobado → cuenta habili
 | **Alumno registrado** | Tiene cuenta, sin cursos (por ejemplo, entró con Google sin comprar) | Ver su panel con los niveles bloqueados y comprar |
 | **Alumno inscripto** | Tiene al menos una inscripción activa | Ver los videos y PDFs **solo de sus cursos**, registrar progreso y comprar más niveles |
 | **Editor** (staff) | `users.role = editor` | Gestionar cursos, módulos, lecciones, videos, PDFs, imágenes y productos en `/admin`; ver alumnos, órdenes y pagos |
-| **Administrador** (staff) | `users.role = admin` | Lo mismo que un editor, más dar o revocar accesos (inscripciones), editar órdenes, borrar alumnos y gestionar el staff |
+| **Administrador** (staff) | `users.role = admin` | Lo mismo que un editor, más dar o revocar accesos (inscripciones), crear, editar y borrar alumnos, y gestionar el staff. Las órdenes y los pagos son de solo lectura para todos |
 
 Ningún alumno entra al `/admin`: lo verifica el test, que redirige a `/admin/unauthorized`. Ningún alumno puede leer órdenes, pagos, PDFs originales ni el contenido de las lecciones por la API REST.
 
@@ -53,6 +53,11 @@ sequenceDiagram
 - Si el email ya tenía cuenta, solo se suman las inscripciones. Una inscripción revocada se reactiva.
 - Si el monto o la moneda del pago no coinciden con la orden, la orden pasa a **requiere revisión** y no se da acceso.
 - Un pago repetido o una notificación duplicada no duplican nada. Cada paso es idempotente y está protegido por índices únicos.
+- **El estado de la orden se deriva de todos sus pagos** (`features/checkout/order-status.ts`), no del último aviso recibido. Un aviso repetido o atrasado da el mismo resultado, y un pago reembolsado no vuelve a "aprobado".
+- Si el cliente pagó dos veces y se devuelve uno, conserva el acceso. Un reembolso solo revoca los cursos que no cubra otra orden pagada del mismo alumno.
+- Comprar con una inscripción vencida la renueva como acceso permanente.
+- Con sesión iniciada no se puede comprar algo que ya se tiene completo.
+- Una orden en **requiere revisión** se resuelve en el proveedor (reembolso) o creando la inscripción a mano. El estado no se edita.
 - La página de resultado solo **muestra** el estado. Mientras está pendiente se refresca sola cada 4 segundos.
 
 **Estados de la orden:**
@@ -60,11 +65,13 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
   [*] --> pending: se crea al ir a pagar
-  pending --> paid: pago aprobado y montos coinciden
-  pending --> failed: pago rechazado o cancelado
-  failed --> paid: pago aprobado en un nuevo intento
-  pending --> needs_review: monto o moneda no coinciden
-  paid --> refunded: reembolso o contracargo → inscripciones revocadas
+  pending --> paid: algún pago aprobado con el monto exacto
+  pending --> failed: todos rechazados o cancelados
+  failed --> pending: nuevo intento pendiente (efectivo)
+  failed --> paid: nuevo intento aprobado
+  pending --> needs_review: cobrado por otro monto o moneda
+  paid --> refunded: no queda ningún pago válido → acceso revocado
+  needs_review --> refunded: se devuelve el cobro
 ```
 
 ### 3.2 Ingreso
@@ -290,7 +297,7 @@ erDiagram
 
 ## 5. Supuestos vigentes
 
-Se trabaja con estos supuestos hasta que el negocio defina otra cosa ([mejoras-futuras.md §3](mejoras-futuras.md#3-definiciones-pendientes-del-negocio)):
+Se trabaja con estos supuestos hasta que el negocio defina otra cosa ([recap.md §3](recap.md#3-definiciones-pendientes-del-negocio)):
 
 | Tema | Supuesto actual |
 |---|---|

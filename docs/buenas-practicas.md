@@ -1,6 +1,6 @@
 # Buenas prácticas implementadas
 
-> Qué se hizo, dónde está y por qué. Cada punto de seguridad marcado con ✔ está cubierto por el script `npm run test:e2e`.
+> Qué se hizo, dónde está y por qué. Cada punto de seguridad marcado con ✔ está cubierto por `npm run test:e2e` o `npm run test:seguridad`.
 
 ## 1. Seguridad
 
@@ -14,6 +14,8 @@
   - Un alumno no puede crearse inscripciones ni escribir progreso. ✔
 - **Local API con cuidado:** la Local API de Payload ignora el control de acceso por defecto. Por eso cada consulta hecha en nombre de un alumno pasa antes por la regla de inscripción, y las consultas públicas usan `overrideAccess: false` o `select` explícito.
 - **El `/admin` es solo para el staff:** `admin.user = users` y `access.admin` en las dos colecciones con auth. Un alumno logueado termina en `/admin/unauthorized`.
+- **`admin.readOnly` no es seguridad:** solo deshabilita el campo en pantalla; la API REST lo sigue aceptando. Los campos que escribe el servidor llevan `access: serverFieldOnly`. ✔
+- **Email y contraseña de un alumno** solo los cambia un admin. Si el alumno pudiera cambiar su email sin verificarlo, se quedaría con las compras de otra persona; si pudiera un editor, entraría como cualquier alumno. ✔
 - **DTOs mínimos hacia el cliente:** todo lo que recibe un Client Component termina en el HTML, así que solo se pasan campos necesarios, nunca documentos crudos de Payload.
 
 ### Contenido protegido
@@ -39,7 +41,7 @@
   - Authorization Code con **PKCE**, **state** (anti-CSRF) y **nonce** (anti-replay), guardados en una cookie `HttpOnly` de 10 minutos con `path` acotado.
   - El ID token se verifica (firma con las claves públicas de Google, emisor, audiencia, vencimiento y nonce).
   - Solo se vincula por email si Google lo marca como **verificado**, y nunca se pisa una vinculación existente.
-- **Redirecciones seguras:** `safeNextPath()` acepta solo rutas internas, así que `?next=` no sirve para mandar a otro dominio.
+- **Redirecciones seguras:** `safeNextPath()` acepta solo rutas internas (también rechaza tabs y saltos de línea, que el navegador descarta: `/<tab>/otro.com`), así que `?next=` no sirve para mandar a otro dominio.
 - **CSRF:** `SameSite=Lax` evita que la cookie viaje en un POST desde otro sitio. Las Server Actions de Next verifican el origen, y el beacon de progreso exige `Sec-Fetch-Site: same-origin`. **No se usa `serverURL` de Payload:** su lista CSRF descartaba la sesión en la vuelta de Google y en los links de los emails. Lo detectó el test de punta a punta.
 
 ### Configuración y secretos
@@ -48,6 +50,9 @@
 - **Producción a prueba de errores:** no arranca con el simulador de pagos ni sin Resend. Los sustitutos de desarrollo responden solo fuera de producción. Verificado con `next start`.
 - **`.env` y `.env.*` ignorados por git;** solo se versiona `.env.example`, sin secretos.
 - **`server-only`** en todo módulo con secretos o acceso a la base: importarlo desde el navegador rompe el build.
+- **Headers** en `next.config.mjs`: `frame-ancestors 'self'`, `nosniff`, HSTS y `Referrer-Policy`. ✔
+- **Analytics sin datos sensibles:** `components/site-analytics.tsx` quita de la URL el token de activación, el email y la orden.
+- **El seed solo corre contra una base local:** `SEED_RESET` borra alumnos y órdenes.
 - **Superficie mínima:** GraphQL de Payload deshabilitado, telemetría apagada.
 
 ## 2. Integridad de los datos
@@ -58,9 +63,9 @@
 | **Dinero en centavos (enteros)**: sin errores de redondeo | `products.priceCents`, `orders.amountCents`, `payments.amountCents` |
 | **Snapshot de la compra**: lo vendido no cambia si se edita el producto | `orders.snapshot` |
 | **Restricciones únicas en la base**, no solo en el código | `payments(provider, providerPaymentId)`, `enrollments(student, course)`, `lesson_progress(student, lesson)`, `lessons(course, slug)`, `students.email`, `students.googleSub` |
-| **Cumplimiento idempotente y transaccional**: cada paso verifica antes de crear y todo corre en una transacción. Un reintento no duplica nada; un error deshace todo. | `features/checkout/fulfillment.ts` |
+| **Cumplimiento idempotente y transaccional**: corre en una transacción con un lock por comprador y deriva el estado de todos los pagos. Reintentos, duplicados y avisos desordenados dan el mismo resultado; un error deshace todo. | `features/checkout/fulfillment.ts` |
 | **Montos verificados**: si el pago no coincide con la orden, queda "requiere revisión" sin dar acceso | `processProviderPayment` |
-| **El email nunca rompe una venta**: se envía después del commit y queda registrado (`accessEmailSentAt`) | `fulfillment.ts` |
+| **El email nunca rompe una venta**: se envía después del commit, una sola vez por orden (reserva atómica de `accessEmailSentAt`) | `fulfillment.ts` |
 | **El precio viene de la base**, nunca del formulario | `createCheckoutAction` |
 | **Archivar en vez de borrar**: el progreso histórico no se pierde | `archivedAt` en cursos y lecciones |
 | **Borradores y versiones**: el staff edita sin afectar a los alumnos | `versions.drafts` en cursos y lecciones |
@@ -99,6 +104,8 @@
 | Tipos | `npm run typecheck` (strict). El build también falla con errores de tipos. |
 | Build de producción | `npm run build`. Verifica que las rutas propias convivan con las de Payload. |
 | Happy path + controles de acceso indebido | `npm run test:e2e` (25 verificaciones) |
+| Flujo de pagos (duplicados, reembolsos, desorden, concurrencia) | `npm run test:pagos` (17 verificaciones) |
+| Permisos por rol, API REST, redirecciones y headers | `npm run test:seguridad` (17 verificaciones) |
 | Pantallas | Capturas del recorrido en `.dev/e2e/` |
 | Arranque seguro en producción | `next start` sin Resend o con el simulador → no arranca |
 

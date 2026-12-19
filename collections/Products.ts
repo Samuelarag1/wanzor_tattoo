@@ -56,6 +56,8 @@ export const Products: CollectionConfig = {
       label: "Precio (en centavos)",
       type: "number",
       min: 0,
+      validate: (value: number | null | undefined) =>
+        value == null || (Number.isSafeInteger(value) && value >= 0) ? true : "Tiene que ser un entero, en centavos.",
       admin: {
         description: "Entero, en centavos: ARS 150.000 = 15000000. Vacío = \"Próximamente\" y no se puede comprar.",
       },

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { Oswald } from "next/font/google"
-import { Analytics } from "@vercel/analytics/next"
+import { SiteAnalytics } from "@/components/site-analytics"
 import { getAbsoluteUrl, siteConfig } from "@/lib/site"
 import "../globals.css"
 
@@ -108,7 +108,7 @@ export default function RootLayout({
     <html lang={siteConfig.language} className={oswald.variable}>
       <body className="font-sans antialiased bg-background text-foreground overflow-x-hidden">
         {children}
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   )

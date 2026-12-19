@@ -23,9 +23,16 @@ if (process.env.NODE_ENV === "production") {
   throw new Error("El seed es solo para desarrollo.")
 }
 
+// NODE_ENV no alcanza: apuntando DATABASE_URI a producción desde una máquina local,
+// SEED_RESET borraría alumnos y órdenes reales y quedaría un admin con clave pública.
+const dbHost = new URL(process.env.DATABASE_URI ?? "").hostname
+if (!["localhost", "127.0.0.1", "[::1]"].includes(dbHost)) {
+  throw new Error(`El seed solo corre contra una base local (DATABASE_URI apunta a ${dbHost}).`)
+}
+
 const ADMIN = { email: "admin@wanzor.local", password: "wanzor-admin-dev", name: "Admin Wanzor" }
 const DEMO_STUDENT = { email: "lucia@ejemplo.com", password: "demo1234", name: "Lucía Paz" }
-// Provisorios (centavos): los define el negocio (docs/mejoras-futuras.md).
+// Provisorios (centavos): los define el negocio (docs/recap.md).
 const PLACEHOLDER_PRICES: Record<string, number> = {
   principiante: 1_000_00,
   intermedio: 1_500_00,

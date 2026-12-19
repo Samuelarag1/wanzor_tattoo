@@ -26,4 +26,9 @@ export const staffOrOwnStudent =
   }
 
 export const staffFieldOnly: FieldAccess = ({ req }) => isStaff(req)
+/**
+ * Campos que solo escribe el servidor (Local API). `admin.readOnly` es apenas
+ * visual: sin esto, la API REST los deja modificar.
+ */
+export const serverFieldOnly: { create: FieldAccess; update: FieldAccess } = { create: () => false, update: () => false }
 export const adminFieldOnly: FieldAccess = ({ req }) => isAdmin(req)

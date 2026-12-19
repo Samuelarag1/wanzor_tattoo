@@ -18,7 +18,7 @@ const studioShots = [
 ]
 
 // Galería inicial con el material disponible; se amplía cuando lleguen más
-// fotos de trabajos (ver docs/mejoras-futuras.md).
+// fotos de trabajos (ver docs/recap.md).
 export default function PortafolioPage() {
   return (
     <>

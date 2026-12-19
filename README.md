@@ -28,6 +28,8 @@ Recorrido completo: comprar en `/checkout/principiante` → *Aprobar pago* en el
 | `npm run dev` / `build` / `start` | Desarrollo, build y servidor de producción |
 | `npm run typecheck` | Chequeo de tipos (strict) |
 | `npm run test:e2e` | Simula el happy path y los controles de acceso (con `npm run dev` corriendo) |
+| `npm run test:pagos` | Flujo de pagos contra la base: duplicados, reembolsos, avisos desordenados |
+| `npm run test:seguridad` | Permisos por rol, API REST y redirecciones (con `npm run dev` corriendo) |
 | `npm run db:up` | Levanta Postgres con Docker |
 | `npm run db:migrate` / `db:migrate:create <nombre>` | Aplica o crea migraciones |
 | `npm run db:seed` | Carga los datos de desarrollo (`SEED_RESET=1` para recargar desde cero) |
@@ -41,4 +43,4 @@ Recorrido completo: comprar en `/checkout/principiante` → *Aprobar pago* en el
 | [docs/funcionamiento-esperado.md](docs/funcionamiento-esperado.md) | Qué hace la plataforma: actores, flujos, reglas de negocio y modelo de datos |
 | [docs/happy-path.md](docs/happy-path.md) | Cómo simular el recorrido del alumno (manual y automatizado) y conectar los servicios reales |
 | [docs/buenas-practicas.md](docs/buenas-practicas.md) | Seguridad, integridad de datos, organización del código y verificación |
-| [docs/mejoras-futuras.md](docs/mejoras-futuras.md) | Qué falta para lanzar, mejoras posteriores y definiciones pendientes del negocio |
+| [docs/recap.md](docs/recap.md) | Qué se corrigió, pasos para unificar las ramas y lanzar, mejoras y definiciones pendientes |

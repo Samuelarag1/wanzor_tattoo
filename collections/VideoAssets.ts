@@ -30,10 +30,11 @@ const syncWithCloudflare: CollectionBeforeChangeHook = async ({ data, originalDo
   if (!forceSync) return data
   try {
     const info = await protectVideo(config, uid, allowedOrigins()).catch(() => getVideo(config, uid))
-    data.status = info.status
+    // Un video sin URL firmada se puede compartir: no se publica hasta que quede protegido.
+    data.status = info.status === "ready" && !info.requireSignedURLs ? "errored" : info.status
     data.durationSeconds = info.durationSeconds ?? data.durationSeconds
-    data.errorMessage = info.errorMessage
-    data.syncNote = info.requireSignedURLs ? "Protegido con URLs firmadas." : "ATENCIÓN: el video no exige URL firmada."
+    data.errorMessage = info.requireSignedURLs ? info.errorMessage : "Cloudflare no aplicó la protección. Volvé a guardar para reintentar."
+    data.syncNote = info.requireSignedURLs ? "Protegido con URLs firmadas." : "Sin protección: no se muestra en el aula."
     data.lastSyncedAt = new Date().toISOString()
   } catch (error) {
     req.payload.logger.error({ err: error, msg: "No se pudo sincronizar el video con Cloudflare Stream" })

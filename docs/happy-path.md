@@ -90,7 +90,7 @@ npm run test:e2e
 | **Google OAuth** | En Google Cloud Console → *APIs y servicios* → *Credenciales* → *ID de cliente de OAuth*, tipo **Aplicación web**. URI de redirección autorizada: `http://localhost:3000/api/auth/google/callback` (y la de cada dominio). Completar `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. |
 | **Cloudflare Stream** | Crear un token de API con permiso *Stream: Edit*. Crear la signing key: `POST https://api.cloudflare.com/client/v4/accounts/<id>/stream/keys`, y copiar `id` y `jwk` de la respuesta. Completar las 5 variables `CLOUDFLARE_*` (el customer code es el subdominio `customer-<code>.cloudflarestream.com`). Después: subir el video en Cloudflare → `/admin` → *Videos* → pegar el Video ID → vincularlo a la lección. |
 | **Resend** | Crear la API key, verificar el dominio (SPF y DKIM) y completar `RESEND_API_KEY` y `EMAIL_FROM`. |
-| **Mercado Pago** | **Falta implementar el adaptador** ([mejoras-futuras.md](mejoras-futuras.md)). El cumplimiento ya está listo y probado con el simulador. |
+| **Mercado Pago** | **Falta implementar el adaptador** ([recap.md](recap.md)). El cumplimiento ya está listo y probado con el simulador. |
 
 ## 7. Problemas comunes
 

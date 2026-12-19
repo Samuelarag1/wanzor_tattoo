@@ -1,6 +1,6 @@
 # Stack y arquitectura
 
-> Estado al 2026-11-10. Describe lo que está **implementado**. Lo que falta está en [mejoras-futuras.md](mejoras-futuras.md).
+> Estado al 2026-11-10. Describe lo que está **implementado**. Lo que falta está en [recap.md](recap.md).
 
 ## 1. Resumen
 
@@ -13,13 +13,13 @@ No hay backend separado, microservicios, colas ni workers: a esta escala, la rob
 | Capa | Tecnología | Versión | Para qué |
 |---|---|---|---|
 | Runtime | Node.js | 24 | Servidor y scripts |
-| Framework | Next.js (App Router, Turbopack) | 16.3 | Rutas, Server Components, Server Actions, Route Handlers, `proxy.ts` |
+| Framework | Next.js (App Router, Turbopack) | 16.5 | Rutas, Server Components, Server Actions, Route Handlers, `proxy.ts` |
 | UI | React | 19.2 | Componentes, `useActionState`, `useOptimistic` |
 | Lenguaje | TypeScript (`strict`) | 5.7 | Todo el código. El build falla con errores de tipos. |
-| Estilos | Tailwind CSS + componentes shadcn/ui (Radix) + lucide-react | 4.2 | Sistema visual existente del sitio |
-| Datos, auth y admin | Payload CMS | 3.90 | Colecciones, Local API, control de acceso, sesiones, `/admin` en español |
+| Estilos | Tailwind CSS + lucide-react (de shadcn/ui queda solo `accordion`; sumar otros con `npx shadcn add` cuando se usen) | 4.2 | Sistema visual existente del sitio |
+| Datos, auth y admin | Payload CMS | 3.97 | Colecciones, Local API, control de acceso, sesiones, `/admin` en español |
 | Base de datos | PostgreSQL vía `@payloadcms/db-postgres` (Drizzle) | 17 (Docker en desarrollo) | IDs UUID, migraciones versionadas en `migrations/` |
-| Validación | zod | 3 | Formularios, cuerpos de requests y variables de entorno |
+| Validación | zod | 4 | Formularios, cuerpos de requests y variables de entorno |
 | Login con Google | OAuth 2.0 / OpenID Connect propio + `jose` | jose 5 | Code + PKCE, verificación del ID token |
 | Video | Cloudflare Stream + `@cloudflare/stream-react` | 1.9 | Streaming con URLs firmadas |
 | PDF | `pdfjs-dist` + `@napi-rs/canvas` | 6.5 / 1.1 | Render de páginas en el servidor con marca de agua |
@@ -154,7 +154,6 @@ Las rutas propias bajo `/api` conviven con el catch-all de Payload (`/api/[...sl
 | `/admin` | Staff (`users`) | Payload |
 | `/api/*` (REST de Payload) | Según el control de acceso de cada colección | Payload |
 | `/dev/correos` | Solo fuera de producción | Dinámico |
-| `/gestion` | **Demo con datos ficticios, sin autenticación** | Estático |
 
 ## 7. Decisiones principales
 
