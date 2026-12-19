@@ -6,10 +6,9 @@ import { createLocalReq, getFieldsToSign, jwtSign, logoutOperation } from "paylo
 import { addSessionToUser, generatePayloadCookie } from "payload/shared"
 
 import { getPayloadClient } from "@/lib/payload"
-import type { Student, User } from "@/payload-types"
+import type { Student } from "@/payload-types"
 
 export type SessionStudent = Student & { collection: "students" }
-export type SessionStaff = User & { collection: "users" }
 
 /** Usuario de la cookie de sesión de Payload, resuelto una sola vez por request. */
 export const getSessionUser = cache(async () => {
@@ -23,11 +22,6 @@ export async function getStudent(): Promise<SessionStudent | null> {
   return user?.collection === "students" ? (user as SessionStudent) : null
 }
 
-export async function getStaff(): Promise<SessionStaff | null> {
-  const user = await getSessionUser()
-  return user?.collection === "users" ? (user as SessionStaff) : null
-}
-
 /**
  * Exige un alumno logueado. Es el control REAL de las páginas privadas
  * (proxy.ts solo redirige rápido para mejorar la UX).
@@ -38,10 +32,16 @@ export async function requireStudent(nextPath = "/mi-academia"): Promise<Session
   return student
 }
 
-/** Solo rutas relativas internas: evita redirecciones abiertas a otros dominios. */
+/**
+ * Solo rutas relativas internas: evita redirecciones abiertas a otros dominios.
+ * Los caracteres de control también se rechazan: el navegador los descarta, y
+ * "/<tab>/otro.com" termina siendo "//otro.com".
+ */
 export function safeNextPath(value: unknown, fallback = "/mi-academia") {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback
-  return value
+  if (typeof value !== "string" || !/^\/(?!\/)[^\\\u0000-\u001f\u007f]*$/.test(value)) return fallback
+  // "/.//otro.com" se normaliza a "//otro.com".
+  const { pathname, search, hash } = new URL(value, "http://interno")
+  return pathname.startsWith("//") ? fallback : `${pathname}${search}${hash}`
 }
 
 /** Escribe la cookie de sesión de Payload (HTTP-only) con los mismos atributos que usa Payload. */

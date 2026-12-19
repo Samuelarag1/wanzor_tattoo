@@ -17,8 +17,7 @@ import { getAbsoluteUrl, siteConfig } from "@/lib/site"
 //
 // NOTA: título/OG actualizados a la Academia, pero siteConfig.description,
 // seoFaqs y seoTopics (lib/site.ts) y StructuredData siguen redactados en
-// clave de mentoría/consultoría — pendiente de reescritura (ver
-// docs/mejoras-futuras.md, "Contenido y copy"). Las secciones de mentoría que no
+// clave de mentoría/consultoría — pendiente de reescritura. Las secciones de mentoría que no
 // entran en este nuevo orden (pain-points, seo-content, manifiesto,
 // testimonios, FAQ, CTA de agenda) no se borraron, solo se sacaron del
 // render de la Home hasta esa decisión de contenido.

@@ -3,6 +3,7 @@ import "server-only"
 import { courseImage } from "@/features/catalog/queries"
 import { getActiveCourseIds } from "@/features/enrollment/access"
 import { getPayloadClient } from "@/lib/payload"
+import { relId } from "@/lib/rel-id"
 import type { Course, Lesson, LessonResource } from "@/payload-types"
 
 import { courseProgress, courseStats, type CourseIcon, type CourseProgress, type CourseStats, type OutlineModule } from "./outline"
@@ -24,8 +25,6 @@ export type StudentCourseDTO = {
   stats: CourseStats
   progress: CourseProgress
 }
-
-const id = (value: string | { id: string } | null | undefined) => (value && typeof value === "object" ? value.id : value) ?? null
 
 async function loadOutlines(courseIds: string[], studentId: string) {
   const payload = await getPayloadClient()
@@ -57,10 +56,10 @@ async function loadOutlines(courseIds: string[], studentId: string) {
     }),
   ])
 
-  const completed = new Set(progress.docs.map((doc) => id(doc.lesson)))
+  const completed = new Set(progress.docs.map((doc) => relId(doc.lesson)))
   const lessonsByModule = new Map<string, OutlineModule["lessons"]>()
   for (const lesson of lessons.docs) {
-    const moduleId = id(lesson.module)!
+    const moduleId = relId(lesson.module)!
     const list = lessonsByModule.get(moduleId) ?? []
     list.push({
       id: lesson.id,
@@ -77,7 +76,7 @@ async function loadOutlines(courseIds: string[], studentId: string) {
   for (const courseModule of modules.docs) {
     const lessonsOfModule = lessonsByModule.get(courseModule.id) ?? []
     if (lessonsOfModule.length === 0) continue
-    const courseId = id(courseModule.course)!
+    const courseId = relId(courseModule.course)!
     const list = outlines.get(courseId) ?? []
     list.push({ id: courseModule.id, title: courseModule.title, lessons: lessonsOfModule })
     outlines.set(courseId, list)
@@ -211,7 +210,7 @@ export async function getLessonForStudent(
         durationSeconds: lesson.durationSeconds ?? null,
         completed: current.lesson.completed,
         lastPositionSeconds: progress.docs[0]?.lastPositionSeconds ?? 0,
-        videoAssetId: id(lesson.video as string | { id: string } | null | undefined),
+        videoAssetId: relId(lesson.video),
         documents,
       },
       moduleIndex: current.moduleIndex,

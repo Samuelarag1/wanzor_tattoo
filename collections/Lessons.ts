@@ -1,10 +1,8 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload"
 
+import { relId } from "../lib/rel-id"
 import { isStaff, staffFieldOnly, staffOnly } from "./access/roles"
 import { normalizeSlug, validateSlug } from "./hooks/normalize"
-
-const relId = (value: unknown) =>
-  value && typeof value === "object" && "id" in value ? (value as { id: string }).id : (value as string | undefined)
 
 // `course` se copia del módulo para que el control de acceso y el progreso
 // filtren por un solo campo indexado, sin pasar por `modules`.

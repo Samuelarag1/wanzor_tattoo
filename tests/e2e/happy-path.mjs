@@ -7,7 +7,7 @@
  * Requisitos: base con seed (`npm run db:seed`) y Chromium de Playwright
  * (`npx playwright install chromium` la primera vez). Crea un alumno nuevo
  * por corrida; para limpiar: `SEED_RESET=1 npm run db:seed`.
- * Capturas en .dev/e2e/ (ignorado por git). Ver docs/happy-path.md.
+ * Capturas en .dev/e2e/ (ignorado por git).
  */
 import { mkdirSync, readFileSync, readdirSync } from "node:fs"
 import path from "node:path"

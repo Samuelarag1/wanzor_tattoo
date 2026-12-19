@@ -8,9 +8,10 @@ import { Footer } from "@/components/footer"
 import { Navbar } from "@/components/navbar"
 import { GoogleButton } from "@/features/auth/components/google-button"
 import { getStudent } from "@/features/auth/session"
-import type { OrderSnapshot } from "@/features/checkout/fulfillment"
+import { findOrder, getSnapshot } from "@/features/checkout/queries"
 import { env, isGoogleConfigured } from "@/lib/env"
-import { getPayloadClient } from "@/lib/payload"
+import { relId } from "@/lib/rel-id"
+import type { Order } from "@/payload-types"
 
 export const metadata: Metadata = {
   title: "Estado de tu compra",
@@ -21,27 +22,29 @@ export const dynamic = "force-dynamic"
 
 type SearchParams = Promise<{ orden?: string }>
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
 const maskEmail = (email: string) => {
   const [user, domain] = email.split("@")
   return `${user.slice(0, 2)}${"•".repeat(Math.max(1, user.length - 2))}@${domain}`
 }
 
+const closedCopy: Record<Exclude<Order["status"], "pending" | "paid">, { title: string; text: string; retry: boolean }> = {
+  failed: { title: "El pago no se completó", text: "No se realizó ningún cobro. Podés intentarlo de nuevo con otro medio de pago.", retry: true },
+  expired: { title: "La orden venció", text: "No se realizó ningún cobro. Podés empezar la compra de nuevo.", retry: true },
+  refunded: { title: "Te devolvimos el pago", text: "Esta compra fue reembolsada y el acceso que otorgaba se dio de baja.", retry: false },
+  needs_review: { title: "Estamos revisando tu pago", text: "Recibimos tu pago pero necesitamos revisarlo. Te escribimos apenas esté listo.", retry: false },
+}
+
 // Vuelta del checkout. Muestra el estado que tiene la orden EN LA BASE: esta
 // página no aprueba ni habilita nada (eso lo hace el cumplimiento del webhook).
+// Cualquiera con el link puede abrirla: no debe incluir el email completo, ni en los links.
 export default async function CheckoutResultPage({ searchParams }: { searchParams: SearchParams }) {
   const { orden } = await searchParams
-  if (!orden || !UUID.test(orden)) notFound()
-
-  const payload = await getPayloadClient()
-  const order = await payload.findByID({ collection: "orders", id: orden, depth: 0 }).catch(() => null)
+  const order = await findOrder(orden)
   if (!order) notFound()
 
-  const snapshot = order.snapshot as OrderSnapshot
+  const snapshot = getSnapshot(order)
   const student = await getStudent()
-  const orderStudentId = typeof order.student === "object" && order.student ? order.student.id : order.student
-  const isOwner = Boolean(student && student.id === orderStudentId)
+  const isOwner = Boolean(student && student.id === relId(order.student))
   const isDev = env().NODE_ENV !== "production"
 
   if (order.status === "pending") {
@@ -58,18 +61,17 @@ export default async function CheckoutResultPage({ searchParams }: { searchParam
   }
 
   if (order.status !== "paid") {
+    const copy = closedCopy[order.status]
     return (
       <Shell step={1}>
         <StatusIcon tone="error" />
         <h1 className="mt-8 font-heading text-5xl font-bold uppercase leading-[0.95] tracking-tight text-foreground">
-          {order.status === "needs_review" ? "Estamos revisando tu pago" : "El pago no se completó"}
+          {copy.title}
         </h1>
         <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">
-          {order.status === "needs_review"
-            ? "Recibimos tu pago pero necesitamos revisarlo. Te escribimos apenas esté listo."
-            : "No se realizó ningún cobro. Podés intentarlo de nuevo con otro medio de pago."}
+          {copy.text}
         </p>
-        {order.status !== "needs_review" && (
+        {copy.retry && (
           <Link
             href={`/checkout/${snapshot.productSlug}`}
             className="mt-10 inline-flex items-center justify-center gap-3 bg-accent px-10 py-4 text-xs font-bold uppercase tracking-[0.2em] text-accent-foreground transition-opacity hover:opacity-90"
@@ -95,7 +97,7 @@ export default async function CheckoutResultPage({ searchParams }: { searchParam
           </p>
 
           <ul className="mt-8 space-y-3 border-y border-border py-6 text-sm">
-            {["Pago confirmado", "Cuenta de alumno lista", "Acceso asignado", "Email de acceso enviado"].map((item) => (
+            {["Pago confirmado", "Cuenta de alumno lista", "Acceso asignado", ...(order.accessEmailSentAt ? ["Email de acceso enviado"] : [])].map((item) => (
               <li key={item} className="flex items-center gap-3 text-foreground/90">
                 <Check className="h-4 w-4 text-accent" strokeWidth={2.5} />
                 {item}
@@ -113,9 +115,9 @@ export default async function CheckoutResultPage({ searchParams }: { searchParam
             </Link>
           ) : (
             <div className="mt-10 max-w-sm space-y-4">
-              <GoogleButton next="/mi-academia" email={order.email} enabled={isGoogleConfigured()} />
+              <GoogleButton next="/mi-academia" enabled={isGoogleConfigured()} />
               <Link
-                href={`/login?email=${encodeURIComponent(order.email)}`}
+                href="/login"
                 className="flex w-full items-center justify-center gap-3 bg-accent py-4 text-xs font-bold uppercase tracking-[0.2em] text-accent-foreground transition-opacity hover:opacity-90"
               >
                 Ya creé mi contraseña · Ingresar
@@ -131,7 +133,7 @@ export default async function CheckoutResultPage({ searchParams }: { searchParam
           <p className="mt-5 font-heading text-2xl font-bold uppercase tracking-tight text-foreground">Revisá tu email</p>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             El asunto es &quot;Tu acceso a la Academia&quot;. Si no lo ves en unos minutos, revisá spam o pedí un link nuevo desde{" "}
-            <Link href={`/recuperar-contrasena?email=${encodeURIComponent(order.email)}`} className="text-foreground underline decoration-accent/50 underline-offset-4">
+            <Link href="/recuperar-contrasena" className="text-foreground underline decoration-accent/50 underline-offset-4">
               recuperar contraseña
             </Link>
             .

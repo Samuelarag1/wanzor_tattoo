@@ -35,7 +35,7 @@ export default buildConfig({
   // descarta la cookie en navegaciones que vienen de otro sitio (la vuelta de
   // Google OAuth, un link del email) y el alumno aparecería deslogueado.
   // La protección CSRF la dan la cookie SameSite=Lax y el chequeo de origen
-  // de las Server Actions de Next. Ver docs/buenas-practicas.md.
+  // de las Server Actions de Next.
   admin: {
     user: Users.slug,
     meta: { titleSuffix: " · Academia Wanzor Tatt" },

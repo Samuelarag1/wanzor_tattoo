@@ -13,7 +13,7 @@ const bulletList = (name: string, label: string): Field => ({
 
 // Lo que se CONSUME: cada nivel (Principiante, Intermedio, Profesional) es un curso.
 // El copy de venta es público; el contenido protegido vive en Modules → Lessons.
-// Antes se llamaba `levels` (ver docs/stack.md, "Decisiones").
+// Antes se llamaba `levels`.
 export const Courses: CollectionConfig = {
   slug: "courses",
   labels: { singular: "Curso", plural: "Cursos" },

@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload"
 
-import { adminOnly, nobody, staffOnly } from "./access/roles"
+import { nobody, staffOnly } from "./access/roles"
 import { normalizeEmail } from "./hooks/normalize"
 
 // Intención de compra: quién compra qué y por cuánto. Se crea ANTES de ir al
@@ -16,9 +16,11 @@ export const Orders: CollectionConfig = {
   },
   access: {
     read: staffOnly,
-    // Solo el servidor crea órdenes (Local API). Nadie las crea desde la API REST.
+    // Solo el servidor crea y actualiza órdenes (Local API): el estado se deriva
+    // de los pagos. Cambiarlo a mano no daría ni quitaría acceso y dejaría la orden
+    // contradiciendo al cobro. Para dar o quitar acceso a mano: Inscripciones.
     create: nobody,
-    update: adminOnly,
+    update: nobody,
     delete: nobody,
   },
   indexes: [{ fields: ["provider", "providerCheckoutId"], unique: true }, { fields: ["status", "createdAt"] }],

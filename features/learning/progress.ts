@@ -2,10 +2,9 @@ import "server-only"
 
 import { canAccessCourse } from "@/features/enrollment/access"
 import { getPayloadClient } from "@/lib/payload"
+import { relId } from "@/lib/rel-id"
 
 import { AUTO_COMPLETE_RATIO } from "./outline"
-
-const relId = (value: string | { id: string } | null | undefined) => (value && typeof value === "object" ? value.id : value) ?? null
 
 async function loadAccessibleLesson(studentId: string, lessonId: string) {
   const payload = await getPayloadClient()

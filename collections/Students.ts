@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload"
 
-import { adminOnly, isStaff, isStudent, staffFieldOnly, staffOnly } from "./access/roles"
+import { adminOnly, isStaff, isStudent, serverFieldOnly, staffFieldOnly } from "./access/roles"
 import { normalizeEmail } from "./hooks/normalize"
 
 // Cuentas de alumnos. Se crean de tres formas, siempre desde el servidor:
@@ -28,10 +28,18 @@ export const Students: CollectionConfig = {
     // Ningún alumno entra al /admin (además `admin.user` es `users`).
     admin: () => false,
     read: ({ req }) => (isStaff(req) ? true : isStudent(req) ? { id: { equals: req.user?.id } } : false),
-    update: ({ req }) => (isStaff(req) ? true : isStudent(req) ? { id: { equals: req.user?.id } } : false),
-    create: staffOnly,
+    // Email y contraseña definen de quién es la cuenta: ni el propio alumno (podría
+    // quedarse con el email de otra persona y recibir sus compras) ni un editor
+    // (podría entrar como cualquier alumno) los cambian por la API.
+    update: adminOnly,
+    create: adminOnly,
     delete: adminOnly,
   },
+  endpoints: [
+    // Payload deja registrar al PRIMER usuario de cada colección sin autenticar.
+    // Para el staff es la pantalla inicial del /admin; para alumnos no corresponde.
+    { path: "/first-register", method: "post", handler: () => Response.json({ errors: [{ message: "No disponible" }] }, { status: 404 }) },
+  ],
   fields: [
     {
       name: "email",
@@ -47,20 +55,20 @@ export const Students: CollectionConfig = {
       type: "text",
       unique: true,
       index: true,
-      access: { read: staffFieldOnly, update: staffFieldOnly, create: staffFieldOnly },
+      access: { read: staffFieldOnly, ...serverFieldOnly },
       admin: { readOnly: true, description: "Se completa al ingresar con Google. Identifica la cuenta de Google vinculada." },
     },
     {
       name: "avatarUrl",
       type: "text",
-      access: { update: staffFieldOnly, create: staffFieldOnly },
+      access: serverFieldOnly,
       admin: { hidden: true },
     },
     {
       name: "activatedAt",
       label: "Cuenta activada",
       type: "date",
-      access: { update: staffFieldOnly, create: staffFieldOnly },
+      access: serverFieldOnly,
       admin: {
         readOnly: true,
         date: { pickerAppearance: "dayAndTime" },
@@ -71,7 +79,7 @@ export const Students: CollectionConfig = {
       name: "lastLoginAt",
       label: "Último ingreso",
       type: "date",
-      access: { update: staffFieldOnly, create: staffFieldOnly },
+      access: serverFieldOnly,
       admin: { readOnly: true, date: { pickerAppearance: "dayAndTime" } },
     },
   ],
