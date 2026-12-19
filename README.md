@@ -1,46 +1,65 @@
 # Wanzor Tatt · Sitio y Academia
 
-Sitio de la marca Wanzor Tatt y **Academia online para tatuadores**: tres niveles (Principiante, Intermedio y Profesional) y la Academia Completa. Incluye compra, cuenta del alumno, aula con video protegido y PDFs de solo lectura, seguimiento del progreso y panel de administración.
+Sitio de la marca Wanzor Tatt y **Academia online para tatuadores**: tres niveles (Principiante, Intermedio y Profesional) y un combo, la Academia Completa.
 
-**Stack:** Next.js 16 · React 19 · TypeScript · Payload CMS 3 · PostgreSQL · Tailwind CSS 4 · Cloudflare Stream · Google OAuth 2.0 · Resend · Mercado Pago (pendiente).
+Incluye compra online, cuenta del alumno, aula con videos y PDFs protegidos, seguimiento del progreso y un panel de administración del contenido.
+
+**Estado:** en desarrollo. La Academia funciona en local con simuladores; la integración con Mercado Pago está pendiente.
+
+## Tecnologías
+
+| Capa | Tecnología |
+|---|---|
+| Framework y UI | Next.js 16 (App Router), React 19, TypeScript |
+| Estilos | Tailwind CSS 4 |
+| Datos, autenticación y admin | Payload CMS 3 |
+| Base de datos | PostgreSQL |
+| Video | Cloudflare Stream |
+| Login social | Google OAuth 2.0 |
+| Emails | Resend |
+| Pagos | Mercado Pago (pendiente) |
+| Pruebas | Playwright |
+
+## Arquitectura
+
+Una sola aplicación Next.js con Payload embebido: el mismo proceso sirve el sitio, el aula, el panel `/admin` y la API.
+
+```text
+app/           rutas: sitio, checkout, aula y admin
+collections/   modelo de datos y permisos (Payload)
+features/      lógica de negocio por dominio
+lib/           configuración e integraciones externas
+components/    interfaz, sin acceso a datos
+migrations/    migraciones de la base
+scripts/       datos de desarrollo
+tests/         pruebas automatizadas
+```
 
 ## Inicio rápido
 
+Requisitos: Node.js 24, npm y Docker.
+
 ```bash
 cp .env.example .env.local     # completar PAYLOAD_SECRET
-docker compose up -d           # Postgres local
+npm run db:up                  # Postgres local
 npm install
-npm run db:migrate && npm run db:seed
+npm run db:migrate
+npm run db:seed                # datos de desarrollo
 npm run dev                    # http://localhost:3000
 ```
 
-| Cuenta de prueba | Dónde | Credenciales |
-|---|---|---|
-| Admin | `/admin` | `admin@wanzor.local` / `wanzor-admin-dev` |
-| Alumna | `/login` | `lucia@ejemplo.com` / `demo1234` |
-
-Recorrido completo: comprar en `/checkout/principiante` → *Aprobar pago* en el simulador → abrir el email en `/dev/correos` → crear la contraseña → estudiar. Paso a paso en [docs/happy-path.md](docs/happy-path.md).
+En desarrollo no hacen falta cuentas externas: los pagos, los videos y los emails usan sustitutos locales.
 
 ## Scripts
 
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` / `build` / `start` | Desarrollo, build y servidor de producción |
-| `npm run typecheck` | Chequeo de tipos (strict) |
-| `npm run test:e2e` | Simula el happy path y los controles de acceso (con `npm run dev` corriendo) |
-| `npm run test:pagos` | Flujo de pagos contra la base: duplicados, reembolsos, avisos desordenados |
-| `npm run test:seguridad` | Permisos por rol, API REST y redirecciones (con `npm run dev` corriendo) |
-| `npm run db:up` | Levanta Postgres con Docker |
+| `npm run typecheck` | Chequeo de tipos |
+| `npm run test:pagos` | Pruebas del flujo de pagos |
+| `npm run test:e2e` / `test:seguridad` | Recorrido del alumno y permisos (con `npm run dev` corriendo) |
 | `npm run db:migrate` / `db:migrate:create <nombre>` | Aplica o crea migraciones |
-| `npm run db:seed` | Carga los datos de desarrollo (`SEED_RESET=1` para recargar desde cero) |
+| `npm run db:seed` | Carga los datos de desarrollo |
 | `npm run generate:types` / `generate:importmap` | Regenera los tipos y el import map de Payload |
 
-## Documentación
-
-| Documento | Contenido |
-|---|---|
-| [docs/stack.md](docs/stack.md) | Tecnologías, arquitectura, estructura de carpetas, rutas y decisiones con sus alternativas |
-| [docs/funcionamiento-esperado.md](docs/funcionamiento-esperado.md) | Qué hace la plataforma: actores, flujos, reglas de negocio y modelo de datos |
-| [docs/happy-path.md](docs/happy-path.md) | Cómo simular el recorrido del alumno (manual y automatizado) y conectar los servicios reales |
-| [docs/buenas-practicas.md](docs/buenas-practicas.md) | Seguridad, integridad de datos, organización del código y verificación |
-| [docs/recap.md](docs/recap.md) | Qué se corrigió, pasos para unificar las ramas y lanzar, mejoras y definiciones pendientes |
+La documentación detallada y el roadmap se mantienen en Notion (acceso interno).

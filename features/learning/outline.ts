@@ -55,5 +55,5 @@ export function formatDuration(seconds: number | null | undefined) {
 
 export const pad = (value: number) => String(value).padStart(2, "0")
 
-/** Regla de completitud automática de un video: 90 % visto (docs/funcionamiento-esperado.md). */
+/** Regla de completitud automática de un video: 90 % visto. */
 export const AUTO_COMPLETE_RATIO = 0.9

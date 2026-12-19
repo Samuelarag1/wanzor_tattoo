@@ -8,7 +8,7 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 // Imágenes PÚBLICAS: portadas de cursos, fotos e imágenes del copy.
 // Los PDFs pagos NO van acá (serían públicos): van a `lesson-resources`.
-// Desarrollo: disco local (.uploads/). Producción: bucket de R2 (pendiente, ver docs/recap.md).
+// Desarrollo: disco local (.uploads/). Producción: bucket de R2 (pendiente).
 export const Media: CollectionConfig = {
   slug: "media",
   labels: { singular: "Imagen", plural: "Imágenes" },

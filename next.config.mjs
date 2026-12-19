@@ -17,6 +17,9 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // Sin AGENTS.md generado por `next dev`: el único .md del repo es el README.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   images: {
     unoptimized: true,

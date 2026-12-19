@@ -1,4 +1,4 @@
-# Base de datos local para desarrollo. Producción: Postgres gestionado (ver docs/stack.md).
+# Base de datos local para desarrollo. Producción: Postgres gestionado.
 # Uso: `docker compose up -d` y luego `npm run db:migrate && npm run db:seed`.
 services:
   db:
