@@ -1,14 +1,21 @@
 import Link from "next/link"
 import { LogOut } from "lucide-react"
-import { DemoBadge } from "@/components/academia/demo-badge"
-import { demoStudent } from "@/lib/mock/academia"
+
+import { logoutAction } from "@/features/auth/actions"
 import { siteConfig } from "@/lib/site"
 
 // Barra superior del área privada: distinta de la navbar pública para que
 // quede claro que el alumno está dentro de la plataforma.
-export function StudentHeader({ active = "cursos" }: { active?: "cursos" | "catalogo" }) {
-  const initials = demoStudent.name
-    .split(" ")
+export function StudentHeader({
+  student,
+  active = "cursos",
+}: {
+  student: { name?: string | null; email: string; avatarUrl?: string | null }
+  active?: "cursos" | "catalogo"
+}) {
+  const displayName = student.name?.trim() || student.email.split("@")[0]
+  const initials = displayName
+    .split(/\s+/)
     .map((part) => part[0])
     .join("")
     .slice(0, 2)
@@ -39,22 +46,27 @@ export function StudentHeader({ active = "cursos" }: { active?: "cursos" | "cata
         </div>
 
         <div className="flex items-center gap-4">
-          <span className="hidden lg:block">
-            <DemoBadge label="Alumno de ejemplo" />
-          </span>
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-xs font-bold text-accent">
-              {initials}
-            </span>
-            <span className="hidden text-sm text-foreground sm:block">{demoStudent.name}</span>
+            {student.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- avatar de Google, dominio externo
+              <img src={student.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-9 w-9 rounded-full border border-accent/40 object-cover" />
+            ) : (
+              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-xs font-bold text-accent">
+                {initials}
+              </span>
+            )}
+            <span className="hidden max-w-[180px] truncate text-sm text-foreground sm:block">{displayName}</span>
           </div>
-          <Link
-            href="/"
-            aria-label="Cerrar sesión"
-            className="flex h-9 w-9 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-accent/40 hover:text-foreground"
-          >
-            <LogOut className="h-4 w-4" />
-          </Link>
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              className="flex h-9 w-9 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-accent/40 hover:text-foreground"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </form>
         </div>
       </div>
     </header>

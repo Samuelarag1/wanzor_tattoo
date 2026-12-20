@@ -1,83 +1,135 @@
-import type { CollectionConfig } from "payload"
+import type { CollectionBeforeChangeHook, CollectionConfig } from "payload"
 
-import { enrolledLevelAccess } from "./access/enrolledLevelAccess"
+import { relId } from "../lib/rel-id"
+import { isStaff, staffFieldOnly, staffOnly } from "./access/roles"
+import { normalizeSlug, validateSlug } from "./hooks/normalize"
 
-// Unidad de contenido real: texto, video (referencia a Bunny Stream) e
-// imágenes/PDFs adjuntos. `level` se copia automáticamente del Module para
-// que el control de acceso pueda filtrar por un único campo indexado.
+// `course` se copia del módulo para que el control de acceso y el progreso
+// filtren por un solo campo indexado, sin pasar por `modules`.
+const copyCourseFromModule: CollectionBeforeChangeHook = async ({ data, req }) => {
+  const moduleId = relId(data.module)
+  if (moduleId) {
+    const courseModule = await req.payload.findByID({ collection: "modules", id: moduleId, depth: 0, req })
+    data.course = relId(courseModule.course)
+  }
+  return data
+}
+
+// Si la lección tiene un video listo y no se cargó la duración a mano, se toma la del video.
+const copyDurationFromVideo: CollectionBeforeChangeHook = async ({ data, req }) => {
+  const videoId = relId(data.video)
+  if (videoId && !data.durationSeconds) {
+    const video = await req.payload.findByID({ collection: "video-assets", id: videoId, depth: 0, req })
+    if (video.durationSeconds) data.durationSeconds = video.durationSeconds
+  }
+  return data
+}
+
+// Unidad de contenido. Título, tipo y duración son públicos (temario);
+// el cuerpo, el video y los PDFs solo los entrega el servidor a un alumno
+// inscripto (features/learning). La API REST nunca expone esos campos a no-staff.
 export const Lessons: CollectionConfig = {
   slug: "lessons",
+  labels: { singular: "Lección", plural: "Lecciones" },
   admin: {
     useAsTitle: "title",
-    defaultColumns: ["title", "module", "order"],
+    group: "Contenido",
+    defaultColumns: ["title", "module", "kind", "sortOrder", "_status"],
   },
+  versions: { drafts: true, maxPerDoc: 20 },
   access: {
-    read: enrolledLevelAccess,
-    create: ({ req }) => req.user?.collection === "users",
-    update: ({ req }) => req.user?.collection === "users",
-    delete: ({ req }) => req.user?.collection === "users",
+    read: ({ req }) => (isStaff(req) ? true : { _status: { equals: "published" } }),
+    create: staffOnly,
+    update: staffOnly,
+    delete: staffOnly,
+    readVersions: staffOnly,
   },
-  hooks: {
-    beforeChange: [
-      async ({ data, req }) => {
-        if (data?.module) {
-          const moduleDoc = await req.payload.findByID({
-            collection: "modules",
-            id: data.module,
-            depth: 0,
-          })
-          data.level = moduleDoc?.level
-        }
-        return data
-      },
-    ],
-  },
+  defaultSort: "sortOrder",
+  indexes: [{ fields: ["course", "slug"], unique: true }, { fields: ["module", "sortOrder"] }],
+  hooks: { beforeChange: [copyCourseFromModule, copyDurationFromVideo] },
   fields: [
+    { name: "title", label: "Título", type: "text", required: true },
     {
-      name: "title",
+      name: "slug",
       type: "text",
       required: true,
+      validate: validateSlug,
+      hooks: { beforeValidate: [normalizeSlug] },
+      admin: { position: "sidebar", description: "Único dentro del curso. Parte de la URL del aula." },
     },
     {
       name: "module",
+      label: "Módulo",
       type: "relationship",
       relationTo: "modules",
       required: true,
+      admin: { position: "sidebar" },
     },
     {
-      name: "level",
+      name: "course",
+      label: "Curso",
       type: "relationship",
-      relationTo: "levels",
+      relationTo: "courses",
       index: true,
-      admin: {
-        readOnly: true,
-        description: "Se completa solo a partir del Module seleccionado.",
-      },
+      admin: { position: "sidebar", readOnly: true, description: "Se completa solo a partir del módulo." },
+    },
+    { name: "sortOrder", label: "Orden", type: "number", required: true, defaultValue: 0, admin: { position: "sidebar" } },
+    {
+      name: "kind",
+      label: "Tipo",
+      type: "select",
+      required: true,
+      defaultValue: "video",
+      options: [
+        { label: "Video", value: "video" },
+        { label: "Texto", value: "text" },
+        { label: "PDF (lectura en el sitio)", value: "pdf" },
+      ],
+      admin: { position: "sidebar" },
     },
     {
-      name: "order",
+      name: "durationSeconds",
+      label: "Duración (segundos)",
       type: "number",
-      required: true,
-      defaultValue: 0,
+      min: 0,
+      admin: { position: "sidebar", description: "Se toma del video si queda vacío." },
+    },
+    {
+      name: "archivedAt",
+      label: "Archivada",
+      type: "date",
+      admin: { position: "sidebar", description: "Sale del aula y del porcentaje, sin perder el progreso histórico." },
+    },
+    {
+      name: "summary",
+      label: "Sobre esta lección",
+      type: "textarea",
+      access: { read: staffFieldOnly },
     },
     {
       name: "body",
+      label: "Contenido",
       type: "richText",
+      access: { read: staffFieldOnly },
     },
     {
-      name: "bunnyVideoId",
-      label: "ID de video (Bunny Stream)",
-      type: "text",
-      admin: {
-        description: "Fase 4: referencia al video en Bunny Stream, no se sube el archivo acá.",
-      },
-    },
-    {
-      name: "attachments",
-      label: "Imágenes / PDFs adjuntos",
+      name: "video",
+      label: "Video (Cloudflare Stream)",
       type: "relationship",
-      relationTo: "media",
+      relationTo: "video-assets",
+      access: { read: staffFieldOnly },
+      admin: { condition: (_, sibling) => sibling?.kind === "video" },
+    },
+    {
+      name: "documents",
+      label: "PDFs (solo lectura, sin descarga)",
+      type: "upload",
+      relationTo: "lesson-resources",
       hasMany: true,
+      access: { read: staffFieldOnly },
+      admin: {
+        description: "En una lección de tipo PDF, el primero es el contenido principal. El resto aparece como recursos.",
+      },
     },
   ],
 }

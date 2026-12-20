@@ -8,3 +8,15 @@ node_modules/
 .next/
 .env*.local
 .DS_Store
+# Secretos: cualquier .env (la plantilla versionada es .env.example)
+.env
+.env.*
+!.env.example
+
+# Archivos subidos en desarrollo (producción: R2) y bandeja de emails de desarrollo
+.uploads/
+.dev/
+
+# Generados por Next.js / TypeScript en cada dev o build
+next-env.d.ts
+*.tsbuildinfo

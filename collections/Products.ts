@@ -1,58 +1,70 @@
 import type { CollectionConfig } from "payload"
 
-// SKU vendible, desacoplado del contenido: "principiante", "intermedio",
-// "profesional" y "completa" (bundle). Evita duplicar Levels para representar
-// el combo — Academia Completa es un Product que referencia los 3 Levels.
+import { anyone, staffOnly } from "./access/roles"
+import { normalizeSlug, validateSlug } from "./hooks/normalize"
+
+// Lo que se VENDE, desacoplado del contenido. Un producto otorga uno o más
+// cursos: "Academia Completa" es un bundle que otorga los tres niveles.
 export const Products: CollectionConfig = {
   slug: "products",
+  labels: { singular: "Producto", plural: "Productos" },
   admin: {
     useAsTitle: "title",
-    defaultColumns: ["title", "type", "price"],
+    group: "Alumnos y ventas",
+    defaultColumns: ["title", "type", "priceCents", "currency", "isActive"],
   },
   access: {
-    read: () => true,
-    create: ({ req }) => req.user?.collection === "users",
-    update: ({ req }) => req.user?.collection === "users",
-    delete: ({ req }) => req.user?.collection === "users",
+    read: anyone,
+    create: staffOnly,
+    update: staffOnly,
+    delete: staffOnly,
   },
+  defaultSort: "sortOrder",
   fields: [
-    {
-      name: "title",
-      type: "text",
-      required: true,
-    },
+    { name: "title", label: "Título", type: "text", required: true },
     {
       name: "slug",
       type: "text",
       required: true,
       unique: true,
       index: true,
+      validate: validateSlug,
+      hooks: { beforeValidate: [normalizeSlug] },
+      admin: { description: "URL del checkout: /checkout/<slug>." },
     },
     {
       name: "type",
+      label: "Tipo",
       type: "select",
       required: true,
-      defaultValue: "level",
+      defaultValue: "single",
       options: [
-        { label: "Nivel individual", value: "level" },
-        { label: "Academia Completa (bundle)", value: "bundle" },
+        { label: "Curso individual", value: "single" },
+        { label: "Combo (bundle)", value: "bundle" },
       ],
     },
     {
-      name: "levels",
-      label: "Niveles que otorga",
+      name: "courses",
+      label: "Cursos que otorga",
       type: "relationship",
-      relationTo: "levels",
+      relationTo: "courses",
       hasMany: true,
       required: true,
     },
     {
-      name: "price",
+      name: "priceCents",
+      label: "Precio (en centavos)",
       type: "number",
-      required: true,
+      min: 0,
+      validate: (value: number | null | undefined) =>
+        value == null || (Number.isSafeInteger(value) && value >= 0) ? true : "Tiene que ser un entero, en centavos.",
+      admin: {
+        description: "Entero, en centavos: ARS 150.000 = 15000000. Vacío = \"Próximamente\" y no se puede comprar.",
+      },
     },
     {
       name: "currency",
+      label: "Moneda",
       type: "select",
       required: true,
       defaultValue: "ARS",
@@ -61,11 +73,8 @@ export const Products: CollectionConfig = {
         { label: "USD", value: "USD" },
       ],
     },
-    {
-      name: "featured",
-      label: "Destacar (Academia Completa)",
-      type: "checkbox",
-      defaultValue: false,
-    },
+    { name: "isActive", label: "A la venta", type: "checkbox", defaultValue: true, admin: { position: "sidebar" } },
+    { name: "featured", label: "Destacado", type: "checkbox", defaultValue: false, admin: { position: "sidebar" } },
+    { name: "sortOrder", label: "Orden", type: "number", defaultValue: 0, admin: { position: "sidebar" } },
   ],
 }

@@ -1,0 +1,23 @@
+# Base de datos local para desarrollo. Producción: Postgres gestionado.
+# Uso: `docker compose up -d` y luego `npm run db:migrate && npm run db:seed`.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: wanzor_academia_db
+    environment:
+      POSTGRES_USER: wanzor
+      POSTGRES_PASSWORD: wanzor_dev
+      POSTGRES_DB: wanzor_academia
+    ports:
+      # 5434 para no chocar con otros Postgres locales (5432/5433).
+      - "5434:5432"
+    volumes:
+      - wanzor_academia_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wanzor -d wanzor_academia"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  wanzor_academia_pg:

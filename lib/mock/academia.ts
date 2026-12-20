@@ -1,21 +1,21 @@
 // Datos de ejemplo (mock) de la Academia. La forma de estos tipos espeja las
 // colecciones reales de Payload (Levels/Modules/Lessons/Products) para que
 // reemplazarlos por datos vivos sea un cambio de fuente de datos, no de UI.
-// El copy y los precios son de relleno: ver PENDIENTES-ACADEMIA.md.
+// El copy y los precios son de relleno.
 //
 // `icon` es una clave (no el componente) a propósito: este módulo lo
 // importan Server Components, y un componente de ícono (función) no se
 // puede pasar como prop a un Client Component.
 export type MockLevelIcon = "sparkles" | "flame" | "crown"
 
-export type MockLesson = {
+type MockLesson = {
   slug: string
   title: string
   kind: "video" | "texto" | "pdf"
   duration?: string
 }
 
-export type MockModule = {
+type MockModule = {
   slug: string
   title: string
   lessons: MockLesson[]
@@ -246,10 +246,6 @@ export const mockProducts: MockProduct[] = [
   },
 ]
 
-export function getMockLevel(slug: string) {
-  return mockLevels.find((level) => level.slug === slug)
-}
-
 export function getMockProduct(slug: string) {
   return mockProducts.find((product) => product.slug === slug)
 }
@@ -298,19 +294,9 @@ export function getOrderedLessons(level: MockLevel) {
   )
 }
 
-// --- Alumno de ejemplo (demo sin login real) ---------------------------------
-// Simula a un alumno que compró Principiante y completó las dos primeras
-// lecciones. En producción esto sale de Orders (permisos) y del progreso real.
-export const demoStudent = { name: "Lucía Paz", email: "lucia@ejemplo.com" }
-
-export const demoUnlockedLevelSlugs = ["principiante"]
-
+// --- Progreso de ejemplo para la vista previa de la plataforma (Home) ---------
 const demoCompletedLessons: Record<string, string[]> = {
   principiante: ["bioseguridad", "eleccion-de-materiales"],
-}
-
-export function isMockLevelUnlocked(slug: string) {
-  return demoUnlockedLevelSlugs.includes(slug)
 }
 
 export function isLessonCompleted(levelSlug: string, lessonSlug: string) {
@@ -326,21 +312,5 @@ export function getLevelProgress(level: MockLevel) {
     total: ordered.length,
     percent: ordered.length > 0 ? Math.round((completed / ordered.length) * 100) : 0,
     next,
-  }
-}
-
-export function findMockLesson(levelSlug: string, lessonSlug: string) {
-  const level = getMockLevel(levelSlug)
-  if (!level) return undefined
-  const ordered = getOrderedLessons(level)
-  const index = ordered.findIndex(({ lesson }) => lesson.slug === lessonSlug)
-  if (index === -1) return undefined
-  return {
-    level,
-    courseModule: ordered[index].courseModule,
-    lesson: ordered[index].lesson,
-    moduleIndex: level.modules.indexOf(ordered[index].courseModule),
-    previous: ordered[index - 1],
-    next: ordered[index + 1],
   }
 }
